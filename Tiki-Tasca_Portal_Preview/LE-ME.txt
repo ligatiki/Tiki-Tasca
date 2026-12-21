@@ -1,0 +1,24 @@
+TIKI-TASCA | Portal em pré-visualização
+
+1. Extrai este ZIP. Abre site/index.html no Edge ou Chrome. Não há
+   instalação nem login. Os plantéis são do laboratório, não da liga
+   oficial. Não publiques esta pasta tal como está.
+2. Em Plantéis, podes ver os quatro clubes e descarregar o Excel original.
+   Em Ficha de jogo, escolhe a equipa e completa o onze. O banco tem até
+   sete vagas. A opção Copiar ficha prepara o texto. Mesmo num navegador
+   que não permita copiar, o texto aparece e pode ser copiado.
+3. Falta o endereço oficial da liga para ativar Abrir email. O utilizador
+   revê e envia o rascunho na sua app de email. Não há envio automático
+   nem registo de táticas no portal. Suspensões são revistas pelo
+   administrador para o jogo certo; a ficha não pede jornada.
+4. Draft inaugural. Não uses o Excel dos plantéis para o draft. Depois de
+   gerar a bolsa oficial e antes da primeira escolha, exporta na app todos
+   os jogadores disponíveis no draft inaugural, com códigos públicos,
+   atributos, potencial, posições, salários e contratos. O ficheiro é
+   separado do Excel dos plantéis e só é publicado quando estiver pronto.
+5. Para publicar: configurar o email e repor apenas dados públicos
+   oficiais. O site hospedado lê dados/planteis.json e oferece
+   dados/planteis.xlsx; substitui os dois em conjunto depois de uma troca.
+   A cópia plantel-local.js é só da demonstração offline; não é necessária
+   no site publicado (retirar também a referência no HTML). Para ativar o
+   download do draft, pôr o Excel em dados/ e indicar o nome em config.js.
