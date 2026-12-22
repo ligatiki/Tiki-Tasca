@@ -138,15 +138,45 @@ $('copiar').addEventListener('click',async ()=>{
  catch(e){$('resumo').focus();$('resumo').select();$('estado').textContent='O navegador não permitiu copiar automaticamente. Copia o texto selecionado.'}
 });
 if(!cfg.demonstracao)$('demo').remove();
-const games=Array.isArray(cfg.jogos)&&cfg.jogos.length?cfg.jogos:(cfg.demonstracao?[{info:'Jornada 02',casa:'Bica',fora:'Cais'},{info:'Jornada 02',casa:'Praia',fora:'Oficina'}]:[]);
-if(games.length){
- $('jogos').replaceChildren(...games.map(g=>{const r=mk('div',null,'fixture');r.append(mk('small',g.info),mk('strong',g.casa),mk('span','VS'),mk('strong',g.fora));return r}));
-}
-if(Array.isArray(cfg.classificacao)&&cfg.classificacao.length)$('tabela').replaceChildren(rows(['Equipa','J','V','E','D','Pts'],cfg.classificacao.map(t=>[t.equipa,t.jogos,t.vitorias,t.empates,t.derrotas,t.pontos])));
 const showDraft=(file)=>{const a=download(file,'Descarregar Excel do draft inaugural');if(a)$('ficheiro-draft').replaceChildren(a)};
 if(cfg.draftExcel)showDraft(cfg.draftExcel);
 else if(location.protocol!=='file:') fetch('dados/draft-inaugural.xlsx',{method:'HEAD',cache:'no-store'}).then(r=>{if(r.ok)showDraft('dados/draft-inaugural.xlsx')}).catch(()=>{});
-const highlights=cfg.destaques||{};const eleven=download(highlights.onzePdf,'Descarregar PDF');if(eleven)$('onze').replaceChildren(eleven);
-function leaderTable(id,title,list){if(!Array.isArray(list)||!list.length)return;const wrap=$(id);if(id==='marcadores')wrap.replaceChildren();if(id==='lideres'&&!wrap.querySelector('table'))wrap.replaceChildren();wrap.append(rows(['Jogador',title],list.map(x=>[x.jogador,x.total])))}
-leaderTable('marcadores','Golos',highlights.marcadores);leaderTable('lideres','Assistências',highlights.assistencias);leaderTable('lideres','MVP',highlights.mvp);
-setTeamLink();loadFeed();
+function fixture(g){
+ const r=mk('div',null,'fixture');
+ const final=g.estado==='final'&&Number.isInteger(g.golosCasa)&&Number.isInteger(g.golosFora)&&g.golosCasa>=0&&g.golosFora>=0;
+ r.append(mk('small',g.info),mk('strong',g.casa),mk('span',final?g.golosCasa+'–'+g.golosFora:'VS'),mk('strong',g.fora));return r;
+}
+function renderLeague(data){
+ const games=Array.isArray(data.jogos)?data.jogos:[];
+ const upcoming=games.filter(g=>g.estado!=='final');
+ if(games.length)$('jogos').replaceChildren(...games.map(fixture));
+ if(upcoming.length)$('home-jogos').replaceChildren(...upcoming.slice(0,4).map(fixture));
+ const table=Array.isArray(data.classificacao)?data.classificacao:[];
+ if(table.length){
+  $('tabela').replaceChildren(rows(['#','Equipa','J','V','E','D','Pts'],table.map((t,i)=>[i+1,t.equipa,t.jogos,t.vitorias,t.empates,t.derrotas,t.pontos])));
+  $('home-tabela').replaceChildren(rows(['#','Equipa','Pts'],table.slice(0,5).map((t,i)=>[i+1,t.equipa,t.pontos])));
+ }
+ const highlights=data.destaques||{};const eleven=download(highlights.onzePdf,'Descarregar PDF');if(eleven){$('onze').replaceChildren(eleven);const a=download(highlights.onzePdf,'Ver Onze da Jornada');$('home-onze').replaceChildren(a)}
+ function fillLeaders(id,mini,title,entries,clear){
+   if(!Array.isArray(entries)||!entries.length)return;const w=$(id),h=$(mini);
+   if(clear||!w.querySelector('table'))w.replaceChildren();
+   w.append(rows(['Jogador',title],entries.map(x=>[x.jogador,x.total])));
+   if(clear||!h.querySelector('table'))h.replaceChildren();
+   h.append(rows(['Jogador',title],entries.slice(0,3).map(x=>[x.jogador,x.total])));
+ }
+ fillLeaders('marcadores','home-marcadores','Golos',highlights.marcadores,true);
+ fillLeaders('lideres','home-lideres','Assistências',highlights.assistencias,false);
+ fillLeaders('lideres','home-lideres','MVP',highlights.mvp,false);
+}
+renderLeague(cfg);
+if(location.protocol!=='file:')fetch('dados/liga.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d==='object')renderLeague(d)}).catch(()=>{});
+function route(){
+ const raw=(location.hash||'#inicio').slice(1);
+ const pages=[...document.querySelectorAll('[data-view]')];
+ const name=pages.some(p=>p.dataset.view===raw)?raw:'inicio';
+ pages.forEach(p=>p.hidden=p.dataset.view!==name);
+ document.querySelectorAll('header nav a').forEach(a=>{if(a.getAttribute('href')==='#'+name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();setTeamLink();loadFeed();
