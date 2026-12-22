@@ -20,7 +20,17 @@ const tactics={
  'Mentalidade':['Equilibrada','Defensiva','Ofensiva'],'Estilo':['Equilibrado','Posse','Direto','Contra-ataque','Pelas alas'],
  'Pressão':['Média','Baixa','Alta'],'Ritmo':['Normal','Lento','Rápido'],'Linha defensiva':['Média','Baixa','Alta']
 };
-const players=new Map();let teams=[];
+const players=new Map();let teams=[];let assignedTeam=null;
+const query=new URLSearchParams(location.search);
+const teamLink=query.getAll('equipa').length===1?query.get('equipa'):null;
+function setTeamLink(){
+ const select=$('equipa');
+ assignedTeam=teamLink===null?null:teams.find(t=>t.nome===teamLink)||null;
+ select.replaceChildren(option(assignedTeam?assignedTeam.nome:'Usa o teu link de equipa',assignedTeam?String(teams.indexOf(assignedTeam)):''));
+ select.disabled=true;
+ $('mudanca').textContent=assignedTeam?'Envia a ficha usando o email autorizado da tua equipa. O administrador confirmará o remetente.':(teamLink?'A equipa indicada não está disponível. Confirma o link com o administrador.':'Pede ao administrador o link individual da tua equipa para preencher a ficha.');
+ rebuild(false);
+}
 function safeFeed(d){
  if(!d||!Array.isArray(d.equipas))throw Error('Plantéis em falta');
  const codes=new Set(), clubs=new Set();
@@ -40,14 +50,14 @@ async function loadFeed(){
     if(location.protocol==='file:')d=window.TIKI_LOCAL||{equipas:[]};
     else {const r=await fetch('dados/planteis.json',{cache:'no-store'});if(!r.ok)throw Error('Ficheiro indisponível');d=await r.json()}
     teams=safeFeed(d);players.clear();
-    if(!teams.length){ $('atualizado').textContent='Os plantéis serão publicados antes do arranque.';return; }
+    if(!teams.length){ $('atualizado').textContent='Os plantéis serão publicados antes do arranque.';setTeamLink();return; }
     teams.forEach(t=>t.jogadores.forEach(j=>players.set(j.codigo,j)));
-    [$('clube-lista'),$('equipa')].forEach(node=>teams.forEach((t,i)=>node.append(option(t.nome,String(i)))));
+    teams.forEach((t,i)=>$('clube-lista').append(option(t.nome,String(i))));
     document.querySelectorAll('a[data-planteis]').forEach(a=>a.hidden=false);
     const time=new Date(d.exportadoEm);
     $('atualizado').textContent=Number.isNaN(time.getTime())?'Data de atualização indisponível.':'Última atualização: '+time.toLocaleString('pt-PT',{timeZone:'Europe/Lisbon',dateStyle:'medium',timeStyle:'short'});
     if(location.protocol!=='file:'&&!Number.isNaN(time.getTime()))document.querySelectorAll('a[href="dados/planteis.xlsx"]').forEach(a=>a.href='dados/planteis.xlsx?v='+encodeURIComponent(d.exportadoEm));
-    roster();rebuild(false);
+    roster();setTeamLink();
  } catch(e) {$('atualizado').textContent='Não foi possível carregar os plantéis. Pede a versão atualizada ao administrador.'}
 }
 const status=j=>j.lesaoJogos
@@ -60,7 +70,7 @@ function roster(){
  $('lista').replaceChildren(rows(['Jogador','Posições','Estado'],t.jogadores.map(j=>[j.nome,j.posicoes.join(' / '),status(j)])));
 }
 const all=()=>[...document.querySelectorAll('select.slot')];
-const selectedTeam=()=> $('equipa').value==='' ? null : teams[Number($('equipa').value)];
+const selectedTeam=()=>assignedTeam;
 function rebuild(keep){
  const prev=keep?all().map(a=>a.value):[];
  const roles=formations[$('formacao').value].split(' ');
@@ -103,7 +113,7 @@ Object.entries(tactics).forEach(([name,opts])=>{
 });
 function prepare(){
  const team=selectedTeam(), slots=all();
- if(!team||!$('form').reportValidity()){ $('estado').textContent='Escolhe a equipa e completa o onze inicial.';return null }
+ if(!team){$('estado').textContent='Abre o link individual da tua equipa, enviado pelo administrador.';return null}if(!$('form').reportValidity()){ $('estado').textContent='Completa o onze inicial.';return null }
  const codes=slots.map(s=>s.value).filter(Boolean);
  if(new Set(codes).size!==codes.length||codes.some(c=>!team.jogadores.some(j=>j.codigo===c&&!j.lesaoJogos))){
    $('estado').textContent='A ficha tem jogadores duplicados ou indisponíveis. Atualiza as escolhas.';return null;
@@ -139,4 +149,4 @@ else if(location.protocol!=='file:') fetch('dados/draft-inaugural.xlsx',{method:
 const highlights=cfg.destaques||{};const eleven=download(highlights.onzePdf,'Descarregar PDF');if(eleven)$('onze').replaceChildren(eleven);
 function leaderTable(id,title,list){if(!Array.isArray(list)||!list.length)return;const wrap=$(id);if(id==='marcadores')wrap.replaceChildren();if(id==='lideres'&&!wrap.querySelector('table'))wrap.replaceChildren();wrap.append(rows(['Jogador',title],list.map(x=>[x.jogador,x.total])))}
 leaderTable('marcadores','Golos',highlights.marcadores);leaderTable('lideres','Assistências',highlights.assistencias);leaderTable('lideres','MVP',highlights.mvp);
-rebuild(false);loadFeed();
+setTeamLink();loadFeed();
