@@ -21,3 +21,8 @@ main { min-height:calc(100vh - 146px) }
 nav a[aria-current=page]{text-decoration:underline;text-underline-offset:.45em;text-decoration-color:var(--gold);text-decoration-thickness:3px}
 #ficha:target{scroll-margin:0}
 @media(max-width:610px){.hero-grid{padding-block:1.3rem}.home-board{gap:.7rem}.page-view{padding-block:1rem 2rem}.page-view .body{padding:.8rem}.section-title{display:block}.section-title a{display:inline-block;margin-bottom:.8rem}}
+
+/* Área de documentos: apenas consulta e downloads. */
+.document-download{border:1px solid var(--line);border-radius:8px;padding:1rem;margin:1.1rem 0;background:var(--paper)}
+.document-steps{padding-left:1.4rem;margin:1.2rem 0}.document-steps li{margin:.45rem 0}.document-nav{margin-top:1.1rem}
+@media(min-width:851px) and (max-width:1100px){.bar{flex-wrap:wrap;gap:.45rem;padding-top:.45rem}.bar nav{order:3;overflow:auto;width:100%;padding:.45rem 0 .65rem;white-space:nowrap}}
